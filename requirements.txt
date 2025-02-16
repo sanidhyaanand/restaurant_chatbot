@@ -1,9 +1,10 @@
 # requirements.txt - Dependencies for Flask & Streamlit
 
+pip install --upgrade pip
 flask
 sqlalchemy
 psycopg2-binary
-dotenv
+python-dotenv
 requests
 gunicorn
 streamlit
