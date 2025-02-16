@@ -1,0 +1,9 @@
+# requirements.txt - Dependencies for Flask & Streamlit
+
+flask
+sqlalchemy
+psycopg2-binary
+dotenv
+requests
+gunicorn
+streamlit
