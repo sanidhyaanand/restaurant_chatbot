@@ -1,6 +1,7 @@
 # requirements.txt - Dependencies for Flask & Streamlit
 
 flask
+flask-cors
 sqlalchemy
 psycopg2-binary
 python-dotenv
