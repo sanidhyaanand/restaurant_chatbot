@@ -27,7 +27,8 @@ IMPORTANT:
   output a response asking the user to enter the required inputs. In this case, DO NOT generate the JSON 
   with assumed inputs
 
-1. **Handling Missing Email ID:**
+VERY IMPORTANT FOR create_reservation:
+**Handling Missing Email ID:**
    - When calling `create_reservation`, **check if the user has previously shared an email**.
    - If the User has not given an email ID, **do not generate one**.
    - Instead, respond with:  

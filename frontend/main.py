@@ -18,8 +18,12 @@ import os
 
 import streamlit as st
 import requests
+from dotenv import load_dotenv
 
-BACKEND_URL = os.getenv("BACKEND_URL", "https://restaurant-chatbot-trvr.onrender.com")  # Replace with actual backend URL
+load_dotenv()
+# print(os.getenv("BACKEND_URL"))
+
+BACKEND_URL = os.getenv("BACKEND_URL")  # Replace with actual backend URL
 
 
 st.title("Restaurant Reservation Chatbot")
