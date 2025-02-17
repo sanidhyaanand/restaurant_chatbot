@@ -3,8 +3,10 @@
 from sqlalchemy.orm import Session
 from sqlalchemy import and_
 from datetime import datetime, timedelta
-from database import SessionLocal
-from models import User, Restaurant, Table, Reservation
+from random import random   
+
+from .database import SessionLocal
+from .models import User, Restaurant, Table, Reservation
 
 # Function to get restaurants based on filters
 def get_restaurants(name=None, location=None, capacity=None, price=None, restaurant_type=None, cuisine=None):
@@ -65,10 +67,22 @@ def get_availability(restaurant_name, num_seats, date, time):
 # Function to create a reservation
 def create_reservation(email, restaurant_name, num_seats, date, time):
     session = SessionLocal()
+    print(session)
     try:
+        if not email:
+            return "Email not provided, please enter your details"
         user = session.query(User).filter(User.email == email).first()
         if not user:
-            return "User not found"
+            user = User(
+                email=email,
+                name=random(),
+                phone=random()
+            )
+            session.add(user)
+            session.flush()  # Ensures the object is assigned an ID before commit
+            session.commit()
+            session.refresh(user)  # Ensure latest state
+
         availability = get_availability(restaurant_name, num_seats, date, time)
         if not availability:
             return "No tables available"
@@ -80,18 +94,26 @@ def create_reservation(email, restaurant_name, num_seats, date, time):
             reservation_end_time=datetime.strptime(f"{date} {time}", "%Y-%m-%d %H:%M") + timedelta(minutes=90)
         )
         session.add(reservation)
+        session.flush()  # Ensures the object is assigned an ID before commit
         session.commit()
+        session.refresh(reservation)  # Ensure latest state
         return "Reservation successful"
     finally:
         session.close()
 
 # Function to cancel a reservation
-def cancel_reservation(email, date=None, restaurant_name=None):
+def cancel_reservation(email=None, date=None, restaurant_name=None):
     session = SessionLocal()
     try:
+        if not email:
+            return "Email not provided, please enter your details"
         user = session.query(User).filter(User.email == email).first()
         if not user:
-            return "User not found"
+            return "Invalid details entered"
+
+        if (not date) or (not restaurant_name):
+            return "INCOMPLETE DATA"
+            
         query = session.query(Reservation).filter(Reservation.user_id == user.id)
         if restaurant_name:
             restaurant = session.query(Restaurant).filter(Restaurant.name == restaurant_name).first()
@@ -101,11 +123,35 @@ def cancel_reservation(email, date=None, restaurant_name=None):
             datetime_obj = datetime.strptime(date, "%Y-%m-%d")
             query = query.filter(Reservation.reservation_start_time >= datetime_obj, Reservation.reservation_start_time < datetime_obj + timedelta(days=1))
         reservations = query.all()
+                      
         if not reservations:
             return "No reservations found"
+        
         for res in reservations:
             session.delete(res)
-        session.commit()
+        session.flush()  # Ensures the object is assigned an ID before commit
+        session.commit() # Ensure latest state
         return "Reservation(s) canceled successfully"
     finally:
         session.close()
+
+# def create_user(email, name, phone):
+#     session = SessionLocal()
+#     try:
+#         user = session.query(User).filter(User.email == email).first()
+#         if user:
+#             return "User already exists"
+
+#         user = User(
+#             name=name,
+#             phone=phone,
+#             email=email,
+#         )
+#         session.add(user)
+#         session.flush()  # Ensures the object is assigned an ID before commit
+#         session.commit()
+#         session.refresh(user)  # Ensure latest state
+
+#         return "User registration successful"
+#     finally:
+#         session.close()

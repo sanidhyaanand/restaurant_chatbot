@@ -17,7 +17,7 @@
 import streamlit as st
 import requests
 
-BACKEND_URL = "http://backend-service-url"  # Replace with actual backend URL
+BACKEND_URL = "http://127.0.0.1:5000"  # Replace with actual backend URL
 
 st.title("Restaurant Reservation Chatbot")
 

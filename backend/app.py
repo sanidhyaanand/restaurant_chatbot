@@ -1,27 +1,19 @@
-# app.py - Flask API for Restaurant Chatbot
-
 from flask import Flask, request, jsonify
-from functions import get_restaurants, get_availability, create_reservation, cancel_reservation
+
+from .chatbot import chatbot_response
 
 app = Flask(__name__)
 
-@app.route("/restaurants", methods=["GET"])
-def restaurants():
-    return jsonify(get_restaurants(**request.args))
+@app.route("/chat", methods=["POST"])
+def chat():
+    data = request.json  # Get JSON data from frontend
+    if not data or "message" not in data:
+        return jsonify({"error": "Invalid request"}), 400  # Return JSON error response
 
-@app.route("/availability", methods=["GET"])
-def availability():
-    return jsonify(get_availability(**request.args))
+    user_input = data["message"]
+    response = chatbot_response(user_input)  # Call chatbot logic
 
-@app.route("/reserve", methods=["POST"])
-def reserve():
-    data = request.json
-    return jsonify(create_reservation(**data))
-
-@app.route("/cancel", methods=["POST"])
-def cancel():
-    data = request.json
-    return jsonify(cancel_reservation(**data))
+    return jsonify({"response": response})  # Return JSON response
 
 if __name__ == "__main__":
     app.run(debug=True)

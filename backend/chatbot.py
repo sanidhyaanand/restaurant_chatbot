@@ -2,17 +2,20 @@
 
 import json
 import requests
-from functions import get_restaurants, get_availability, create_reservation, cancel_reservation
 from dotenv import load_dotenv
+import os 
+
+from .functions import get_restaurants, get_availability, create_reservation, cancel_reservation
+
+from .sys_prompt import SYSTEM_PROMPT
 
 load_dotenv()
 
-# Hugging Face API details
-MODEL_API_KEY = "your_huggingface_MODEL_MODEL_API_KEY"  # Replace with actual API key
-MODEL_API_URL = "https://api.fireworks.ai/inference/v1/chat/completions"
+MODEL_API_KEY = os.getenv('MODEL_API_KEY')
+MODEL_API_URL = os.getenv('MODEL_API_URL')
 
 # Tool mapping
-TOOL_FUNCTIONS = {
+tool_functions = {
     "get_restaurants": get_restaurants,
     "get_availability": get_availability,
     "create_reservation": create_reservation,
@@ -20,46 +23,62 @@ TOOL_FUNCTIONS = {
 }
 
 # System prompt for tool calling
-SYSTEM_PROMPT = """
-You are an intelligent restaurant reservation assistant. Your task is to process user queries and utilize the following tools as needed:
+tool_prompt = SYSTEM_PROMPT
 
-1. get_restaurants(location, price, restaurant_type, cuisine) - Retrieve restaurants based on user preferences.
-2. get_availability(restaurant_name, num_seats, date, time) - Check if a table is available.
-3. create_reservation(email, restaurant_name, num_seats, date, time) - Create a reservation.
-4. cancel_reservation(email, date, restaurant_name) - Cancel an existing reservation.
+# chat history storing variable, in a sense. Stores user inputs, tool calls by the model and further iterations of the same
+messages = [
+            {
+                "role": "system",
+                "content" : tool_prompt
+            }
+        ]
 
-IMPORTANT:
-- When calling a tool, return only a JSON object with function and arguments, no additional text.
-- If no tool call is needed, respond naturally.
-"""
-
-MESSAGES = [
-    {"role": "system", "content": SYSTEM_PROMPT}
-]
-
-def call_llama(messages):
-    """Calls the Hugging Face LLaMA API with a given message history."""
+def call_huggingface_llama(messages, max_tokens=200):
+    """Calls the Hugging Face LLaMA API with a given prompt."""
     payload = {
         "model": "accounts/fireworks/models/llama-v3p1-8b-instruct",
-        "max_tokens": 512,
+        "max_tokens": 16384,
+        "top_p": 1,
+        "top_k": 40,
+        "presence_penalty": 0,
+        "frequency_penalty": 0,
         "temperature": 0.6,
-        "messages": messages,
+        "messages" : messages,
     }
     headers = {
-        "Authorization": f"Bearer {MODEL_MODEL_API_KEY}",
-        "Content-Type": "application/json"
+        "Accept": "application/json",
+        "Content-Type": "application/json",
+        "Authorization": f"Bearer {MODEL_API_KEY}"
     }
-    response = requests.post(MODEL_API_URL, headers=headers, json=payload)
-    return response.json().get("choices", [{}])[0].get("message", {}).get("content", "")
+
+    response = requests.request("POST", MODEL_API_URL, headers=headers, data=json.dumps(payload))
+
+    # pprintpp.pprint(response.content)
+    
+    if response.status_code != 200:
+        return f"Error: {response.status_code}, {response.text}"
+    
+    return response.json()['choices'][0]['message']['content']
 
 def chatbot_response(user_input):
-    """Processes user input and determines whether to call a tool or return a direct response."""
-    MESSAGES.append({"role": "user", "content": user_input})
-    response_text = call_llama(MESSAGES).strip()
-    MESSAGES.append({"role": "assistant", "content": response_text})
-    
+    """Handles chat with tool calling and responses via Hugging Face's LLaMA API."""
+    messages.append(
+         {
+                "role": "user",
+                "content": f"{user_input}"
+            }
+    )
+    response_text = call_huggingface_llama(messages).strip()
+    messages.append(
+                    {
+                        "role": "AI",
+                        "content": response_text
+                    }
+                )
     try:
         function_calls = json.loads(response_text)
+        print(function_calls)
+
         if not isinstance(function_calls, list):
             raise ValueError("Expected a list of function calls.")
 
@@ -67,14 +86,30 @@ def chatbot_response(user_input):
         for function_call in function_calls:
             function_name = function_call.get("function")
             arguments = function_call.get("arguments", {})
-            if function_name in TOOL_FUNCTIONS:
-                function_result = TOOL_FUNCTIONS[function_name](**arguments)
-                results.append(function_result)
-                MESSAGES.append({"role": "tool", "content": json.dumps(function_result)})
-        
-        follow_up_text = call_llama(MESSAGES).strip()
+
+            if function_name in tool_functions:
+                function_result = tool_functions[function_name](**arguments)
+                print(function_result)
+                results.append(f"🔧 {function_name} executed: {function_result}")
+                messages.append(
+                    {
+                        "role": "tool",
+                        "content": f"The tool returned :  + {str(function_result)}. Use this now to answer the user query! Do not miss any information."
+                    }
+                )       
+
+        # Continue conversation after all function calls
+        # print(results)
+        # follow_up_prompt = (
+        #     f"User asked: {user_input}\n"
+        #     f"AI used the tools and got {results}. Continue the conversation."
+        # )
+        # print(messages)
+        follow_up_text = call_huggingface_llama(messages).strip()
+
         return follow_up_text
-    except json.JSONDecodeError:
-        return response_text
+
+    except (json.JSONDecodeError, ValueError):
+        return response_text  # Normal chatbot response if not a function call
 
     return "I didn't understand that."
