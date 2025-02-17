@@ -8,11 +8,13 @@
 #     - requirements.txt (Python dependencies)
 #     - .env.example (Example environment variables)
 # - /frontend
-#     - streamlit_app.py (Streamlit UI)
+#     - main.py (Streamlit UI)
 # - .gitignore
 # - README.md
 
-# streamlit_app.py - Streamlit UI for Restaurant Chatbot
+# main.py - Streamlit UI for Restaurant Chatbot
+
+import os
 
 import streamlit as st
 import requests
