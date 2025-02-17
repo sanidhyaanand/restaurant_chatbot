@@ -17,7 +17,8 @@
 import streamlit as st
 import requests
 
-BACKEND_URL = "http://127.0.0.1:5000"  # Replace with actual backend URL
+BACKEND_URL = os.getenv("BACKEND_URL", "https://restaurant-chatbot-trvr.onrender.com")  # Replace with actual backend URL
+
 
 st.title("Restaurant Reservation Chatbot")
 
@@ -32,6 +33,11 @@ for msg in st.session_state["messages"]:
 
 # User input handling
 user_input = st.chat_input("Type your message...")
+
+# if st.button("Send"):
+#     response = requests.post(f"{BACKEND_URL}/chatbot", json={"message": user_input})
+#     st.write(response.json().get("reply", "Error connecting to backend"))
+
 if user_input:
     st.session_state["messages"].append({"role": "user", "content": user_input})
     with st.chat_message("user"):

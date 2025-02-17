@@ -1,2 +1,9 @@
-./notebook/*
 ./backend/environment.yml
+./*/__pycache__/
+*.dump
+*.backup
+backend/__pycache__/
+environment.yml
+frontend/__pycache__/
+notebook/
+restaurant_database.sql
