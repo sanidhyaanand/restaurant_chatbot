@@ -7,3 +7,8 @@ environment.yml
 frontend/__pycache__/
 notebook/
 restaurant_database.sql
+
+# Local credentials
+.env
+.env.*
+!.env.example
